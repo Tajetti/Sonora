@@ -6,8 +6,8 @@ import org.springframework.stereotype.Service;
 
 import br.com.tajetti.backend.track.dto.request.SaveTrackRequestDTO;
 import br.com.tajetti.backend.track.dto.response.SearchTrackResponseDTO;
-import br.com.tajetti.backend.track.entity.Track;
 import br.com.tajetti.backend.track.repository.TrackRepository;
+import br.com.tajetti.backend.track.entity.Track;
 
 
 @Service 
@@ -15,10 +15,16 @@ public class TrackService {
     
     public final YtDlpService ytDlpService;
     public final TrackRepository trackRepository;
+    public final TrackSelectionStore trackSelectionStore;
 
-    public TrackService(YtDlpService ytDlpService, TrackRepository trackRepository) {
+    public TrackService(
+        YtDlpService ytDlpService, 
+        TrackRepository trackRepository,
+        TrackSelectionStore trackSelectionStore
+    ) {
         this.ytDlpService = ytDlpService;
         this.trackRepository = trackRepository;
+        this.trackSelectionStore = trackSelectionStore;
     }
 
     public List<SearchTrackResponseDTO> searchTracks(String query, int quantityMusic) {
@@ -38,12 +44,29 @@ public class TrackService {
             throw new IllegalArgumentException(
                 "A quantidade de músicas deve ser menor ou igual a 20"
             );
+        }  
+        
+        var tracks = ytDlpService.searchTracks(query, quantityMusic);
+
+        for (SearchTrackResponseDTO track : tracks){
+            var selectionUuid = trackSelectionStore.save(track);
+            track.setSelectionUuid(selectionUuid);
         }
 
-        return ytDlpService.searchTracks(query, quantityMusic);
+        return tracks; 
     }
 
     public Track saveTrack(SaveTrackRequestDTO request) {
+        var selectionUuid = request.getSelectionUuid();
+
+        var result = trackSelectionStore.search(selectionUuid);
+
+        if (result.isEmpty()) {
+            throw new IllegalArgumentException(
+                "Dados inválidos! Faça uma nova busca!"
+            );
+        }
+
         if(request.getSourceId() == null || request.getSourceId().isBlank()) {
             throw new IllegalArgumentException(
                 "O sourceId está vazio. Escolha outra música ou video"
@@ -56,11 +79,7 @@ public class TrackService {
             );
         }
 
-        var trackExists = trackRepository.findBySourceId(request.getSourceId());
-
-        if (trackExists.isPresent()) {
-            return trackExists.get();
-        }
+        var trackExists = result.get();
 
         Track newTrack = new Track();
         newTrack.setSourceId(request.getSourceId());

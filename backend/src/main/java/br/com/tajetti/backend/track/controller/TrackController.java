@@ -6,12 +6,17 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.tajetti.backend.track.service.TrackService;
+import jakarta.validation.Valid;
+import br.com.tajetti.backend.track.dto.request.SaveTrackRequestDTO;
 import br.com.tajetti.backend.track.dto.response.SearchTrackResponseDTO;
+import br.com.tajetti.backend.track.entity.Track;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-
-
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController 
 @RequestMapping("/api/v1/tracks")
@@ -24,8 +29,15 @@ public class TrackController {
     }
 
     @GetMapping("/search")
-    public List<SearchTrackResponseDTO> getTracks(@RequestParam String query, @RequestParam(defaultValue = "5") int numberOfTracks) {
-       return trackService.searchTracks(query, numberOfTracks);
+    public ResponseEntity<List<SearchTrackResponseDTO>> getTracks(@Valid @RequestParam String query, @RequestParam(defaultValue = "5") int qtmusic) {
+        var execution = trackService.searchTracks(query, qtmusic);
+        return ResponseEntity.ok().body(execution);
     }
 
+    @PostMapping("/save")
+    public ResponseEntity<Track> saveMusic(@Valid @RequestBody SaveTrackRequestDTO request) {
+        var execution = trackService.saveTrack(request);
+        return ResponseEntity.ok().body(execution);
+    }
+    
 }

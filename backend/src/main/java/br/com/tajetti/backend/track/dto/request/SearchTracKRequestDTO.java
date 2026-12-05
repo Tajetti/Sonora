@@ -1,5 +1,7 @@
 package br.com.tajetti.backend.track.dto.request;
 
-public class SearchTracKRequestDTO {
+import jakarta.validation.constraints.Size;
+
+public class SearchTrackRequestDTO {
     private String query;
 }

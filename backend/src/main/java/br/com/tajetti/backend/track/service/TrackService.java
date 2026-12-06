@@ -67,28 +67,34 @@ public class TrackService {
             );
         }
 
-        if(request.getSourceId() == null || request.getSourceId().isBlank()) {
+        var selectedTrack = result.get();
+
+        if(selectedTrack.getSourceId() == null || selectedTrack.getSourceId().isBlank()) {
             throw new IllegalArgumentException(
                 "O sourceId está vazio. Escolha outra música ou video"
             );
         }
 
-        if (request.getTitle() == null || request.getTitle().isBlank()) {
+        if (selectedTrack.getTitle() == null || selectedTrack.getTitle().isBlank()) {
             throw new IllegalArgumentException(
                 "O titulo do vídeo não pode ser vazio"
             );
         }
 
-        var trackExists = result.get();
+        var existingTrack = trackRepository.findBySourceId(selectedTrack.getSourceId());
+
+        if (!existingTrack.isEmpty()) {
+            return existingTrack.get();
+        }
 
         Track newTrack = new Track();
-        newTrack.setSourceId(request.getSourceId());
-        newTrack.setTitle(request.getTitle());
-        newTrack.setSourceUrl(request.getSourceUrl());
-        newTrack.setThumbnailUrl(request.getThumbnailUrl());
-        newTrack.setChannelName(request.getChannelName());
-        newTrack.setUploaderName(request.getUploaderName());
-        newTrack.setDurationSeconds(request.getDurationSeconds());
+        newTrack.setSourceId(selectedTrack.getSourceId());
+        newTrack.setTitle(selectedTrack.getTitle());
+        newTrack.setSourceUrl(selectedTrack.getSourceUrl());
+        newTrack.setThumbnailUrl(selectedTrack.getThumbnailUrl());
+        newTrack.setChannelName(selectedTrack.getChannelName());
+        newTrack.setUploaderName(selectedTrack.getUploaderName());
+        newTrack.setDurationSeconds(selectedTrack.getDurationSeconds());
 
         var saveTrack = trackRepository.save(newTrack);
         return saveTrack;

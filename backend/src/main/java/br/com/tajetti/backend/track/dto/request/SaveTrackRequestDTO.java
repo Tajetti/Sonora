@@ -11,7 +11,7 @@ import lombok.Setter;
 @Setter
 public class SaveTrackRequestDTO {
 
-    @NotNull
+    @NotNull (message = "A referência de faixa é obrigatória.")
     private UUID selectionUuid;
 
     @Size (max = 255, message = "O limite de caracteres deve ser menor que 255")

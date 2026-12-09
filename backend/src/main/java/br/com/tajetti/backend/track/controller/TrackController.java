@@ -9,6 +9,7 @@ import br.com.tajetti.backend.track.service.TrackService;
 import jakarta.validation.Valid;
 import br.com.tajetti.backend.track.dto.request.SaveTrackRequestDTO;
 import br.com.tajetti.backend.track.dto.response.SearchTrackResponseDTO;
+import br.com.tajetti.backend.track.dto.response.TrackResponseDTO;
 import br.com.tajetti.backend.track.entity.Track;
 
 import org.springframework.http.HttpStatus;
@@ -34,10 +35,10 @@ public class TrackController {
         return ResponseEntity.ok().body(execution);
     }
 
-    @PostMapping("/save")
-    public ResponseEntity<Track> saveMusic(@Valid @RequestBody SaveTrackRequestDTO request) {
+    @PostMapping
+    public ResponseEntity<TrackResponseDTO> saveMusic(@Valid @RequestBody SaveTrackRequestDTO request) {
         var execution = trackService.saveTrack(request);
-        return ResponseEntity.ok().body(execution);
+        return ResponseEntity.status(HttpStatus.CREATED).body(execution);
     }
     
 }

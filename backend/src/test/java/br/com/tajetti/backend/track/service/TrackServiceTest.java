@@ -4,14 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,86 +36,111 @@ public class TrackServiceTest {
     @Mock 
     private TrackRepository trackRepository;
 
+    @Mock
+    private TrackSelectionStore trackSelectionStore;
+
     @InjectMocks 
     private TrackService trackService;
 
     @Test
-    @DisplayName("should register a track when everything is ok")
-    void shouldRegisterTrack(){
+    void shouldRegisterTrackUsingCachedMetadata() {
+        UUID selectionUuid = UUID.randomUUID();
         SaveTrackRequestDTO request = new SaveTrackRequestDTO();
-        request.setSourceId("317935719");
-        request.setTitle("Leonardo beber beber");
-    
-        when(trackRepository.findBySourceId(request.getSourceId()))
-            .thenReturn(Optional.empty());
+        request.setSelectionUuid(selectionUuid);
 
-        trackService.saveTrack(request);
+        SearchTrackResponseDTO selectedTrack = new SearchTrackResponseDTO();
+        selectedTrack.setSourceId("317935719");
+        selectedTrack.setTitle("Leonardo beber beber");
+        selectedTrack.setSourceUrl("https://www.youtube.com/watch?v=317935719");
+        selectedTrack.setThumbnailUrl("https://i.ytimg.com/vi/317935719/hqdefault.jpg");
+        selectedTrack.setChannelName("Canal teste");
+        selectedTrack.setUploaderName("Uploader teste");
+        selectedTrack.setDurationSeconds(180);
 
-        verify(trackRepository).save(any(Track.class));
+        when(trackSelectionStore.search(selectionUuid)).thenReturn(Optional.of(selectedTrack));
+        when(trackRepository.findBySourceId(selectedTrack.getSourceId())).thenReturn(Optional.empty());
+        when(trackRepository.save(any(Track.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Track savedTrack = trackService.saveTrack(request);
+
+        assertEquals(selectedTrack.getSourceId(), savedTrack.getSourceId());
+        assertEquals(selectedTrack.getTitle(), savedTrack.getTitle());
+        assertEquals(selectedTrack.getSourceUrl(), savedTrack.getSourceUrl());
+        assertEquals(selectedTrack.getThumbnailUrl(), savedTrack.getThumbnailUrl());
+        assertEquals(selectedTrack.getChannelName(), savedTrack.getChannelName());
+        assertEquals(selectedTrack.getUploaderName(), savedTrack.getUploaderName());
+        assertEquals(selectedTrack.getDurationSeconds(), savedTrack.getDurationSeconds());
+        verify(trackRepository).save(savedTrack);
     }
 
-    @Test 
-    @DisplayName("should throw a exception when the track is not available or wrong")
-    void shouldNotRegisterTrackBecauseAlreadyExists(){
-        Track track = new Track();
-        track.setSourceId("RDh6TQQZKX0rI");
-        track.setTitle("Al compás de mi caballo - Los imperials");
-        track.setSourceUrl("https://www.youtube.com/watch?v=h6TQQZKX0rI&list=RDh6TQQZKX0rI&start_radio=1");
-        track.setThumbnailUrl("https://i.ytimg.com/vi/h6TQQZKX0rI/hqdefault.jpg");
-        track.setChannelName("Los imperials");
-        track.setUploaderName("Los imperials");
-        track.setDurationSeconds(208);
-        
-
+    @Test
+    void shouldReturnExistingTrackWithoutSavingAgain() {
+        UUID selectionUuid = UUID.randomUUID();
         SaveTrackRequestDTO request = new SaveTrackRequestDTO();
-        request.setSourceId("RDh6TQQZKX0rI");
-        request.setTitle("Al compás de mi caballo - Los imperials");
+        request.setSelectionUuid(selectionUuid);
 
-        when(trackRepository.findBySourceId(request.getSourceId())).thenReturn(Optional.of(track));
-    
-        Track resultado = trackService.saveTrack(request);
+        SearchTrackResponseDTO selectedTrack = new SearchTrackResponseDTO();
+        selectedTrack.setSourceId("h6TQQZKX0rI");
+        selectedTrack.setTitle("Al compás de mi caballo");
 
-        assertSame(track, resultado);
+        Track existingTrack = new Track();
+        existingTrack.setSourceId(selectedTrack.getSourceId());
+        existingTrack.setTitle(selectedTrack.getTitle());
+
+        when(trackSelectionStore.search(selectionUuid)).thenReturn(Optional.of(selectedTrack));
+        when(trackRepository.findBySourceId(selectedTrack.getSourceId())).thenReturn(Optional.of(existingTrack));
+
+        Track result = trackService.saveTrack(request);
+
+        assertSame(existingTrack, result);
         verify(trackRepository, never()).save(any(Track.class));
     }
 
-    @Test 
-    @DisplayName("should throw a exception when the track is not available or wrong")
-    void shouldNotRegisterTrackBecauseSourceIDisEmpty(){
+    @Test
+    void shouldRejectSelectedTrackWithoutSourceId() {
+        UUID selectionUuid = UUID.randomUUID();
         SaveTrackRequestDTO request = new SaveTrackRequestDTO();
-        request.setSourceId("");
-        request.setTitle("as rosas não falam cartola");
+        request.setSelectionUuid(selectionUuid);
 
-        var exception = assertThrows(IllegalArgumentException.class, () -> {
-            trackService.saveTrack(request);
-        });
+        SearchTrackResponseDTO selectedTrack = new SearchTrackResponseDTO();
+        selectedTrack.setSourceId("");
+        selectedTrack.setTitle("As rosas não falam");
+        when(trackSelectionStore.search(selectionUuid)).thenReturn(Optional.of(selectedTrack));
+
+        var exception = assertThrows(IllegalArgumentException.class, () -> trackService.saveTrack(request));
 
         assertEquals("O sourceId está vazio. Escolha outra música ou video", exception.getMessage());
+        verifyNoInteractions(trackRepository);
     }
 
-    @Test 
-    @DisplayName("should throw a exception when the track is not available or wrong")
-    void shouldNotRegisterTrackBecauseTitleisEmpty(){
+    @Test
+    void shouldRejectSelectedTrackWithBlankTitle() {
+        UUID selectionUuid = UUID.randomUUID();
         SaveTrackRequestDTO request = new SaveTrackRequestDTO();
-        request.setSourceId("423423234");
-        request.setTitle("  ");
+        request.setSelectionUuid(selectionUuid);
 
-        var exception = assertThrows(IllegalArgumentException.class, () -> {
-            trackService.saveTrack(request);
-        });
+        SearchTrackResponseDTO selectedTrack = new SearchTrackResponseDTO();
+        selectedTrack.setSourceId("423423234");
+        selectedTrack.setTitle("  ");
+        when(trackSelectionStore.search(selectionUuid)).thenReturn(Optional.of(selectedTrack));
+
+        var exception = assertThrows(IllegalArgumentException.class, () -> trackService.saveTrack(request));
 
         assertEquals("O titulo do vídeo não pode ser vazio", exception.getMessage());
+        verifyNoInteractions(trackRepository);
     }
 
-    @Test 
-    @DisplayName ("should throw a exception saying the identifier is not valid")
-    void shouldThrowExceptionSayingIdentifierNotValid() {
+    @Test
+    void shouldRejectSelectionNotFoundInCache() {
+        UUID selectionUuid = UUID.randomUUID();
         SaveTrackRequestDTO request = new SaveTrackRequestDTO();
-        request.setSourceId("Lorem ipsum dolor sit amet, consectetuer adipiscing elit. Aenean commodo ligula eget dolor. Aenean massa. Cum sociis natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Donec quam felis, ultricies nec, pellentesque eu, pretium quis, sem. Nulla consequat massa quis enim. Donec pede justo, fringilla vel, aliquet nec, vulputate eget, arcu. In enim justo, rhoncus ut, imperdiet a, venenatis vitae, justo. Nullam dictum felis eu pede mollis pretium. Integer tincidunt. Cras dapibus. Vivamus elementum semper nisi. Aenean vulputate eleifend tellus. Aenean leo ligula, porttitor eu, consequat vitae, eleifend ac, enim. Aliquam lorem ante, dapibus in, viverra quis, feugiat a, tellus. Phasellus viverra nulla ut metus varius laoreet. Quisque rutrum. Aenean imperdiet. Etiam ultricies nisi vel augue. Curabitur ullamcorper ultricies nisi. Nam eget dui. Etiam rhoncus. Maecenas tempus, tellus eget condimentum rhoncus, sem quam semper libero, sit amet adipiscing sem neque sed ipsum. Nam quam nunc, blandit vel, luctus pulvinar, hendrerit id, lorem. Maecenas nec odio et ante tincidunt tempus. Donec vitae sapien ut libero venenatis faucibus. Nullam quis ante. Etiam sit amet orci eget eros faucibus tincidunt. Duis leo. Sed fringilla mauris sit amet nibh. Donec sodales sagittis magna. Sed consequat, leo eget bibendum sodales, augue velit cursus nunc, quis gravida magna mi a libero. Fusce vulputate eleifend sapien. Vestibulum purus quam, scelerisque ut, mollis sed, nonummy id, metus. Nullam accumsan lorem in dui. Cras ultricies mi eu turpis hendrerit fringilla. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia Curae; In ac dui quis mi consectetuer lacinia. Nam pretium turpis et arcu. Duis arcu tortor, suscipit eget, imperdiet nec, imperdiet iaculis, ipsum. Sed aliquam ultrices mauris. Integer ante arcu, accumsan a, consectetuer eget, posuere ut, mauris. Praesent adipiscing. Phasellus ullamcorper ipsum rutrum nunc. Nunc nonummy metus. Vestibulum volutpat pretium libero. Cras id dui. Aenean ut ");
-        request.setTitle("Rasputin");
+        request.setSelectionUuid(selectionUuid);
+        when(trackSelectionStore.search(selectionUuid)).thenReturn(Optional.empty());
 
-        
+        var exception = assertThrows(IllegalArgumentException.class, () -> trackService.saveTrack(request));
 
+        assertEquals("Dados inválidos! Faça uma nova busca!", exception.getMessage());
+        verifyNoInteractions(trackRepository);
     }
 
     // Testes com buscas do yt-dlp
@@ -121,12 +148,16 @@ public class TrackServiceTest {
     @DisplayName("should return five tracks when everything is ok")
     void shouldReturnFiveTracks() {
         List<SearchTrackResponseDTO> tracks = new ArrayList<>();
+        List<UUID> selectionUuids = new ArrayList<>();
 
         for (int i = 0; i < 5; i++) {
             SearchTrackResponseDTO track = new SearchTrackResponseDTO();
             track.setTitle("Música " + i);
             track.setChannelName("Canal teste");
 
+            UUID selectionUuid = UUID.randomUUID();
+            when(trackSelectionStore.save(track)).thenReturn(selectionUuid);
+            selectionUuids.add(selectionUuid);
             tracks.add(track);
         }
 
@@ -139,6 +170,7 @@ public class TrackServiceTest {
         assertEquals(5, execution.size());
         assertNotNull(execution.get(0).getTitle());
         assertNotNull(execution.get(0).getChannelName());
+        assertEquals(selectionUuids, execution.stream().map(SearchTrackResponseDTO::getSelectionUuid).toList());
 
         verify(ytDlpService).searchTracks("Leonardo", 5);
     }

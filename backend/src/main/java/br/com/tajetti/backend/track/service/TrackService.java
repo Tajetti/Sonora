@@ -2,10 +2,12 @@ package br.com.tajetti.backend.track.service;
 
 import java.util.List;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import br.com.tajetti.backend.track.dto.request.SaveTrackRequestDTO;
 import br.com.tajetti.backend.track.dto.response.SearchTrackResponseDTO;
+import br.com.tajetti.backend.track.dto.response.TrackResponseDTO;
 import br.com.tajetti.backend.track.repository.TrackRepository;
 import br.com.tajetti.backend.track.entity.Track;
 
@@ -56,7 +58,7 @@ public class TrackService {
         return tracks; 
     }
 
-    public Track saveTrack(SaveTrackRequestDTO request) {
+    public TrackResponseDTO saveTrack(SaveTrackRequestDTO request) {
         var selectionUuid = request.getSelectionUuid();
 
         var result = trackSelectionStore.search(selectionUuid);
@@ -84,7 +86,7 @@ public class TrackService {
         var existingTrack = trackRepository.findBySourceId(selectedTrack.getSourceId());
 
         if (!existingTrack.isEmpty()) {
-            return existingTrack.get();
+            return TrackResponseDTO.from(existingTrack.get());
         }
 
         Track newTrack = new Track();
@@ -96,7 +98,11 @@ public class TrackService {
         newTrack.setUploaderName(selectedTrack.getUploaderName());
         newTrack.setDurationSeconds(selectedTrack.getDurationSeconds());
 
-        var saveTrack = trackRepository.save(newTrack);
-        return saveTrack;
+        try{
+           return TrackResponseDTO.from(trackRepository.saveAndFlush(newTrack)); 
+        } catch (DataIntegrityViolationException e) {
+            Track track = trackRepository.findBySourceId(selectedTrack.getSourceId()).orElseThrow(() -> e);
+            return TrackResponseDTO.from(track);
+        }
     }
 }

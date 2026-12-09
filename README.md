@@ -35,19 +35,4 @@ sonora/
 
 ## Objetivo do projeto
 
-O Sonora está sendo desenvolvido de forma progressiva para estudar e aplicar conceitos usados em projetos reais, como:
-
-- APIs REST
-- persistência com PostgreSQL
-- migrations com Flyway
-- Docker
-- arquitetura backend
-- mensageria assíncrona
-- segurança
-- testes
-- observabilidade
-- CI/CD
-
-## Status
-
-Em desenvolvimento.
+O Sonora também é um percurso de aprendizado: começa pelos fundamentos e avança em etapas, aplicando cada conceito ao próprio produto. A prioridade é entender e conseguir explicar o código, em vez de apenas fazê-lo funcionar.

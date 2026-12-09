@@ -17,6 +17,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.springframework.stereotype.Service;
 
+import br.com.tajetti.backend.exception.YtDlpException;
+import br.com.tajetti.backend.exception.YtDlpProcessException;
+import br.com.tajetti.backend.exception.YtDlpTimeoutException;
 import br.com.tajetti.backend.track.dto.response.SearchTrackResponseDTO;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -110,26 +113,26 @@ public class YtDlpService {
                 int exitCode = process.waitFor();
 
                 if (timeOut.get()) {
-                    throw new IllegalStateException(
+                    throw new YtDlpTimeoutException(
                         "A pesquisa excedeu o tempo limite de 30 segundos"
                     );
                 }
 
                 if (exitCode != 0) {
-                    throw new IllegalStateException(
+                    throw new YtDlpProcessException(
                         "Process exited with code: " + exitCode
                     );
                 }
 
             } catch (IOException e) {
                 if (timeOut.get()) {
-                    throw new IllegalStateException(
+                    throw new YtDlpTimeoutException(
                         "A pesquisa excedeu o tempo limite de 30 segundos",
                         e
                     );
                 }
 
-                throw new IllegalStateException(
+                throw new YtDlpProcessException(
                     "Erro ao ler o resultado da pesquisa",
                     e
                 );
@@ -144,7 +147,7 @@ public class YtDlpService {
             }
 
         } catch (IOException e) {
-            throw new IllegalStateException(
+            throw new YtDlpException(
                 "Erro ao iniciar o yt-dlp",
                 e
             );

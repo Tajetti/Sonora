@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
+import br.com.tajetti.backend.exception.SelectionExpiredException;
 import br.com.tajetti.backend.track.dto.request.SaveTrackRequestDTO;
 import br.com.tajetti.backend.track.dto.response.SearchTrackResponseDTO;
 import br.com.tajetti.backend.track.dto.response.TrackResponseDTO;
@@ -64,7 +65,7 @@ public class TrackService {
         var result = trackSelectionStore.search(selectionUuid);
 
         if (result.isEmpty()) {
-            throw new IllegalArgumentException(
+            throw new SelectionExpiredException(
                 "Dados inválidos! Faça uma nova busca!"
             );
         }

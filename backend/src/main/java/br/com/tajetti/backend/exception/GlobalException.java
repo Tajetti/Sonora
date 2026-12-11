@@ -2,14 +2,13 @@ package br.com.tajetti.backend.exception;
 
 import java.util.Map;
 
-import org.apache.catalina.connector.Response;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice 
 public class GlobalException {
@@ -39,6 +38,13 @@ public class GlobalException {
             .body(Map.of("error", message));
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, String>> handleMethodArgumentTypeMismatchException(
+        MethodArgumentTypeMismatchException e
+    ) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", "Envie um campo válido"));
+    }
+
     @ExceptionHandler(SelectionExpiredException.class)
     public ResponseEntity<Map<String, String>> handleSelectionExpired(
         SelectionExpiredException e
@@ -65,5 +71,12 @@ public class GlobalException {
         YtDlpProcessException e
     ){
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", e.getMessage()));
+    }
+
+    @ExceptionHandler(TrackNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleTrackNotFound(
+        TrackNotFoundException e
+    ) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
     }
 }

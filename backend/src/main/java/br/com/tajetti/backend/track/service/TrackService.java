@@ -1,11 +1,14 @@
 package br.com.tajetti.backend.track.service;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import br.com.tajetti.backend.exception.SelectionExpiredException;
+import br.com.tajetti.backend.exception.TrackNotFoundException;
 import br.com.tajetti.backend.track.dto.request.SaveTrackRequestDTO;
 import br.com.tajetti.backend.track.dto.response.SearchTrackResponseDTO;
 import br.com.tajetti.backend.track.dto.response.TrackResponseDTO;
@@ -105,5 +108,28 @@ public class TrackService {
             Track track = trackRepository.findBySourceId(selectedTrack.getSourceId()).orElseThrow(() -> e);
             return TrackResponseDTO.from(track);
         }
+    }
+
+    public TrackResponseDTO listTrackById(UUID uuid) {
+        if(uuid == null) {
+            throw new IllegalArgumentException(
+                "Para encontrar uma música, é necessário enviar um id válido!"
+            );
+        }
+
+        var result = trackRepository.findById(uuid);
+        
+        if (result.isEmpty() || result == null) {
+            throw new TrackNotFoundException(
+                "Música não encontrada"
+            );
+        }
+    
+        Track selectedTrack = result.get();
+        
+        TrackResponseDTO foundTrack = TrackResponseDTO.from(selectedTrack);
+
+        return foundTrack;
+
     }
 }

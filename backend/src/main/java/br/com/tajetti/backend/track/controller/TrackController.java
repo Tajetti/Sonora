@@ -1,6 +1,7 @@
 package br.com.tajetti.backend.track.controller;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -15,6 +16,7 @@ import br.com.tajetti.backend.track.entity.Track;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -40,5 +42,12 @@ public class TrackController {
         var execution = trackService.saveTrack(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(execution);
     }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<TrackResponseDTO> listTrackById(@PathVariable("id") UUID uuid) {
+        var result = trackService.listTrackById(uuid);
+        return ResponseEntity.status(HttpStatus.OK).body(result);
+    }
+    
     
 }

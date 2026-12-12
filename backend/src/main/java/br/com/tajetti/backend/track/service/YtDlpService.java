@@ -1,6 +1,7 @@
 
 package br.com.tajetti.backend.track.service;
 
+import br.com.tajetti.backend.exception.GlobalException;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
@@ -9,6 +10,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -27,6 +29,12 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class YtDlpService {
 
+    private final GlobalException globalException;
+
+    YtDlpService(GlobalException globalException) {
+        this.globalException = globalException;
+    }
+
     public List<SearchTrackResponseDTO> searchTracks(
         String query,
         int quantityMusic
@@ -41,7 +49,7 @@ public class YtDlpService {
 
         builder.redirectError(
             ProcessBuilder.Redirect.appendTo(
-                new File("yt-dlp-erros.log")
+                new File("yt-dlp-erros-search-track.log")
             )
         );
 
@@ -58,7 +66,7 @@ public class YtDlpService {
                     timeOut.set(true);
                     process.destroyForcibly();
                 }
-            }, 30, TimeUnit.SECONDS);
+            }, 60, TimeUnit.SECONDS);
 
             try (
                 InputStream inputStream = process.getInputStream();
@@ -162,5 +170,54 @@ public class YtDlpService {
         }
 
         return tracks;
+    }
+
+    public void downloadTrack(
+        UUID id, String sourceUrl
+    ) {
+        ProcessBuilder builder = new ProcessBuilder(
+            "yt-dlp" , "-x", "-o", id+".%(ext)s", sourceUrl
+        );
+
+        builder.redirectError(
+            ProcessBuilder.Redirect.appendTo(
+                new File("yt-dlp-erros-download-track.log")
+            )
+        );
+
+        try {
+            Process process = builder.start(); 
+
+            boolean alreadyFinished = process.waitFor(180, TimeUnit.SECONDS);
+
+            if (alreadyFinished == false) {
+                process.destroyForcibly();
+                
+                throw new YtDlpTimeoutException(
+                    "O tempo de instalação expirou"
+                );
+            }
+
+            if (process.exitValue() != 0) {
+                throw new YtDlpProcessException(
+                    "Process exited with code: " + process.exitValue()
+                );
+            }
+
+
+
+        } catch (IOException e) {
+            throw new YtDlpException(
+                "Falha ao iniciar o Yt-Dlp",
+                e
+            );
+        } catch (InterruptedException e){
+            Thread.currentThread().interrupt();
+
+            throw new IllegalStateException(
+                "O download foi interrompido",
+                e
+            );
+        }
     }
 }

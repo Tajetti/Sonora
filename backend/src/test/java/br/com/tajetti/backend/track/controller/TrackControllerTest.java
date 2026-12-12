@@ -8,7 +8,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import br.com.tajetti.backend.track.dto.response.SearchTrackResponseDTO;
-import br.com.tajetti.backend.track.entity.Track;
+import br.com.tajetti.backend.track.dto.response.TrackResponseDTO;
 import br.com.tajetti.backend.track.service.TrackService;
 
 import static org.mockito.ArgumentMatchers.argThat;
@@ -79,26 +79,30 @@ public class TrackControllerTest {
     @Test
     void shouldSaveTrackGivenOnlySelectionUuid() throws Exception {
         UUID selectionUuid = UUID.randomUUID();
-        Track track = new Track();
-        track.setSourceId("12312513612");
-        track.setTitle("Beber Beber");
+        TrackResponseDTO track = new TrackResponseDTO(
+            UUID.randomUUID(),
+            "Beber Beber",
+            "https://i.ytimg.com/vi/12312513612/hqdefault.jpg",
+            "Canal teste",
+            180
+        );
 
         when(trackService.saveTrack(argThat(request -> selectionUuid.equals(request.getSelectionUuid()))))
             .thenReturn(track);
 
-        mockMvc.perform(post("/api/v1/tracks/save")
+        mockMvc.perform(post("/api/v1/tracks")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {"selectionUuid": "%s"}
                     """.formatted(selectionUuid)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.sourceId").value(track.getSourceId()))
-            .andExpect(jsonPath("$.title").value(track.getTitle()));
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.id").value(track.id().toString()))
+            .andExpect(jsonPath("$.title").value(track.title()));
     }
 
     @Test
     void shouldRejectSaveWithoutSelectionUuid() throws Exception {
-        mockMvc.perform(post("/api/v1/tracks/save")
+        mockMvc.perform(post("/api/v1/tracks")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}"))
             .andExpect(status().isBadRequest())

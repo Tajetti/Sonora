@@ -2,7 +2,6 @@ package br.com.tajetti.backend.track.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -18,12 +17,15 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import br.com.tajetti.backend.exception.SelectionExpiredException;
 import br.com.tajetti.backend.track.dto.request.SaveTrackRequestDTO;
 import br.com.tajetti.backend.track.dto.response.SearchTrackResponseDTO;
+import br.com.tajetti.backend.track.dto.response.TrackResponseDTO;
 import br.com.tajetti.backend.track.repository.TrackRepository;
 import br.com.tajetti.backend.track.entity.Track;
 
@@ -59,9 +61,13 @@ public class TrackServiceTest {
 
         when(trackSelectionStore.search(selectionUuid)).thenReturn(Optional.of(selectedTrack));
         when(trackRepository.findBySourceId(selectedTrack.getSourceId())).thenReturn(Optional.empty());
-        when(trackRepository.save(any(Track.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(trackRepository.saveAndFlush(any(Track.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Track savedTrack = trackService.saveTrack(request);
+        TrackResponseDTO response = trackService.saveTrack(request);
+
+        ArgumentCaptor<Track> trackCaptor = ArgumentCaptor.forClass(Track.class);
+        verify(trackRepository).saveAndFlush(trackCaptor.capture());
+        Track savedTrack = trackCaptor.getValue();
 
         assertEquals(selectedTrack.getSourceId(), savedTrack.getSourceId());
         assertEquals(selectedTrack.getTitle(), savedTrack.getTitle());
@@ -70,7 +76,7 @@ public class TrackServiceTest {
         assertEquals(selectedTrack.getChannelName(), savedTrack.getChannelName());
         assertEquals(selectedTrack.getUploaderName(), savedTrack.getUploaderName());
         assertEquals(selectedTrack.getDurationSeconds(), savedTrack.getDurationSeconds());
-        verify(trackRepository).save(savedTrack);
+        assertEquals(TrackResponseDTO.from(savedTrack), response);
     }
 
     @Test
@@ -90,10 +96,10 @@ public class TrackServiceTest {
         when(trackSelectionStore.search(selectionUuid)).thenReturn(Optional.of(selectedTrack));
         when(trackRepository.findBySourceId(selectedTrack.getSourceId())).thenReturn(Optional.of(existingTrack));
 
-        Track result = trackService.saveTrack(request);
+        TrackResponseDTO result = trackService.saveTrack(request);
 
-        assertSame(existingTrack, result);
-        verify(trackRepository, never()).save(any(Track.class));
+        assertEquals(TrackResponseDTO.from(existingTrack), result);
+        verify(trackRepository, never()).saveAndFlush(any(Track.class));
     }
 
     @Test
@@ -137,7 +143,7 @@ public class TrackServiceTest {
         request.setSelectionUuid(selectionUuid);
         when(trackSelectionStore.search(selectionUuid)).thenReturn(Optional.empty());
 
-        var exception = assertThrows(IllegalArgumentException.class, () -> trackService.saveTrack(request));
+        var exception = assertThrows(SelectionExpiredException.class, () -> trackService.saveTrack(request));
 
         assertEquals("Dados inválidos! Faça uma nova busca!", exception.getMessage());
         verifyNoInteractions(trackRepository);

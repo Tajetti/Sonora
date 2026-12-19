@@ -103,7 +103,9 @@ public class TrackService {
         newTrack.setDurationSeconds(selectedTrack.getDurationSeconds());
 
         try{
-           return TrackResponseDTO.from(trackRepository.saveAndFlush(newTrack)); 
+            var savedTrack = trackRepository.saveAndFlush(newTrack);
+            ytDlpService.downloadTrack(savedTrack.getId(), savedTrack.getSourceUrl());
+            return TrackResponseDTO.from(savedTrack);
         } catch (DataIntegrityViolationException e) {
             Track track = trackRepository.findBySourceId(selectedTrack.getSourceId()).orElseThrow(() -> e);
             return TrackResponseDTO.from(track);

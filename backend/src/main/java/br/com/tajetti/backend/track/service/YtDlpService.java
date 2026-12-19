@@ -29,12 +29,6 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class YtDlpService {
 
-    private final GlobalException globalException;
-
-    YtDlpService(GlobalException globalException) {
-        this.globalException = globalException;
-    }
-
     public List<SearchTrackResponseDTO> searchTracks(
         String query,
         int quantityMusic
@@ -49,7 +43,7 @@ public class YtDlpService {
 
         builder.redirectError(
             ProcessBuilder.Redirect.appendTo(
-                new File("yt-dlp-erros-search-track.log")
+                new File("yt-dlp-error-search-track.log")
             )
         );
 
@@ -176,12 +170,18 @@ public class YtDlpService {
         UUID id, String sourceUrl
     ) {
         ProcessBuilder builder = new ProcessBuilder(
-            "yt-dlp" , "-x", "-o", id+".%(ext)s", sourceUrl
+            "yt-dlp" , "-x", "-o", "../tracks-installed/"+id+".%(ext)s", sourceUrl
         );
 
         builder.redirectError(
             ProcessBuilder.Redirect.appendTo(
                 new File("yt-dlp-erros-download-track.log")
+            )
+        );
+
+        builder.redirectOutput(
+            ProcessBuilder.Redirect.appendTo(
+                new File("yt-dlp-output-download-track.log")
             )
         );
 
@@ -203,8 +203,6 @@ public class YtDlpService {
                     "Process exited with code: " + process.exitValue()
                 );
             }
-
-
 
         } catch (IOException e) {
             throw new YtDlpException(

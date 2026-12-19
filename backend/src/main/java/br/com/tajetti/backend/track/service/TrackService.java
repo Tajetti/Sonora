@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
@@ -133,5 +134,15 @@ public class TrackService {
 
         return foundTrack;
 
+    }
+
+    public FileSystemResource getAudio(UUID uuid) {
+        var existingMusic = trackRepository.findById(uuid);
+
+        if(!existingMusic.isPresent()) {
+            throw new TrackNotFoundException("A música não foi encontrada!");
+        }
+
+        return new FileSystemResource("../tracks-installed/" + uuid + ".opus");
     }
 }

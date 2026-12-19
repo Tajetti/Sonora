@@ -11,9 +11,10 @@ import jakarta.validation.Valid;
 import br.com.tajetti.backend.track.dto.request.SaveTrackRequestDTO;
 import br.com.tajetti.backend.track.dto.response.SearchTrackResponseDTO;
 import br.com.tajetti.backend.track.dto.response.TrackResponseDTO;
-import br.com.tajetti.backend.track.entity.Track;
 
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -47,6 +48,12 @@ public class TrackController {
     public ResponseEntity<TrackResponseDTO> listTrackById(@PathVariable("id") UUID uuid) {
         var result = trackService.listTrackById(uuid);
         return ResponseEntity.status(HttpStatus.OK).body(result);
+    }
+    
+    @GetMapping("/{id}/audio")
+    public ResponseEntity<FileSystemResource> getAudioById(@PathVariable("id") UUID uuid) {
+        var result = trackService.getAudio(uuid);
+        return ResponseEntity.status(HttpStatus.OK).contentType(MediaType.valueOf("audio/ogg")).body(result);
     }
     
     
